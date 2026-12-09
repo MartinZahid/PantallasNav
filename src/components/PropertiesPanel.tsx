@@ -589,6 +589,8 @@ function ScreenEditor() {
   const addButton = useEditor((state) => state.addButton);
   const beginTransaction = useEditor((state) => state.beginTransaction);
   const duplicateScreen = useEditor((state) => state.duplicateScreen);
+  const settleScreenIndex = useEditor((state) => state.settleScreenIndex);
+  const indexAtFocus = useRef<number | null>(null);
   const screen = project?.screens.find((item) => item.uid === project.selectedScreenUid);
   if (!project || !screen) return null;
   const headerOn = Number(screen.compact.Header.Height) > 0;
@@ -610,7 +612,20 @@ function ScreenEditor() {
           <span>Id</span>
           <input value={screen.compact.Id} onFocus={beginTransaction} onChange={(event) => updateScreen(screen.uid, { Id: event.target.value })} />
         </label>
-        <NumberField label="Índice" value={screen.compact.Index} min={1} onFocus={beginTransaction} onChange={(value) => updateScreen(screen.uid, { Index: value })} />
+        <NumberField
+          label="Índice"
+          value={screen.compact.Index}
+          min={1}
+          onFocus={() => {
+            beginTransaction();
+            indexAtFocus.current = Number(screen.compact.Index);
+          }}
+          onBlur={() => {
+            if (indexAtFocus.current !== null) settleScreenIndex(screen.uid, indexAtFocus.current);
+            indexAtFocus.current = null;
+          }}
+          onChange={(value) => updateScreen(screen.uid, { Index: value })}
+        />
         <ColorField label="Fondo del cuerpo" value={screen.compact.Body.BackColor} onFocus={beginTransaction} onChange={(value) => updateZone(screen.uid, 'Body', { BackColor: value })} />
         <div className="muted tiny">Cuerpo: {screen.compact.Body.Width} x {screen.compact.Body.Height}. Area visible: {profile.visibleWidth} x {profile.visibleHeight}.</div>
       </div>
@@ -662,7 +677,7 @@ function ScreenEditor() {
         <div className="button-row">
           <button type="button" className="wide-button" onClick={addButton}>+ Botón</button>
           {hasZone(screen.compact, 'Header') ? null : (
-            <button type="button" className="wide-button" onClick={() => { beginTransaction(); const title = clone(makeTitle('NUEVO TITULO', profile)); updateButtonAppend(screen.uid, title); }}>+ Título</button>
+            <button type="button" className="wide-button" onClick={() => updateButtonAppend(screen.uid, clone(makeTitle('NUEVO TITULO', profile)))}>+ Título</button>
           )}
         </div>
         <div className="button-row">
@@ -685,10 +700,11 @@ function updateButtonAppend(screenUid: string, button: PdtdButton) {
   const screen = next.screens.find((item) => item.uid === screenUid);
   if (!screen) return;
   screen.compact.Body.Buttons.push(button);
-  next.selectedButtonIndex = screen.compact.Body.Buttons.length - 1;
-  next.selectedZone = 'Body';
-  next.selectedKind = 'button';
-  useEditor.setState({ project: next, message: 'Título agregado.' });
+  state.applyProjectChange(next, {
+    message: 'Título agregado.',
+    selectedScreenUid: screenUid,
+    selectedButtonIndex: screen.compact.Body.Buttons.length - 1,
+  });
 }
 
 function ButtonList() {

@@ -717,7 +717,10 @@ function textareaHtml(button: PdtdButton, index: number): string {
 function elementHtml(button: PdtdButton, index: number, x: number, y: number, width: number, height: number): string {
   const bg = rgb(button.Text?.BackColor ?? '0,0,0');
   const image = imageUrl(String(button.Icon?.Imagen ?? ''));
-  const imageCss = image ? `background-image: url('${image}'); background-size: 100% 100%;` : 'background-image: none;';
+  const safeImage = image.replace(/['"()\\]/g, '');
+  const imageCss = safeImage
+    ? `background-image: url('${safeImage}'); background-size: 100% 100%;`
+    : 'background-image: none;';
   const style = `top: ${(y + 12).toFixed(4)}px; left: ${x.toFixed(4)}px; background-color: ${bg}; ${imageCss} height: ${(height + 2).toFixed(4)}px; width: ${(width + 2).toFixed(4)}px;`;
   return `<div id="dragEle${index}" class="ui-widget-content resizable item obstacle" style="${style}"><button type="button" class="close close-element delete" aria-label="Close"><span aria-hidden="true">×</span></button>${textareaHtml(button, index)}</div>`;
 }

@@ -87,16 +87,19 @@ function ProductPicker({
 }) {
   const selected = products.find((product) => product.id === Number(value));
   const selectedLabel = selected ? `${selected.id} · ${selected.name}` : '';
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const wrapper = useRef<HTMLDivElement>(null);
+  // Mientras no se escribe (query === null) se muestra el producto elegido y la lista sin filtrar.
+  const display = query ?? selectedLabel;
 
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent) => {
       if (!wrapper.current?.contains(event.target as Node)) {
         setOpen(false);
+        setQuery(null);
       }
     };
     document.addEventListener('mousedown', close);
@@ -104,7 +107,7 @@ function ProductPicker({
   }, [open]);
 
   const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = (query ?? '').trim().toLowerCase();
     if (!needle) return products.slice(0, 10);
     return products
       .filter(
@@ -118,19 +121,29 @@ function ProductPicker({
 
   const choose = (product: Product) => {
     onChange(product.id);
-    setQuery(`${product.id} · ${product.name}`);
+    setQuery(null);
     setOpen(false);
   };
 
   return (
-    <div className="product-picker" ref={wrapper}>
+    <div
+      className="product-picker"
+      ref={wrapper}
+      onBlur={(event) => {
+        // Salir con Tab cierra la lista; hacer clic en una opción no, porque no quita el foco.
+        if (!wrapper.current?.contains(event.relatedTarget as Node | null)) {
+          setOpen(false);
+          setQuery(null);
+        }
+      }}
+    >
       <input
         type="search"
-        value={open ? query : selectedLabel}
+        value={display}
         placeholder="Buscar producto por nombre, código o ID…"
+        aria-label="Buscar producto"
         onFocus={(event) => {
           onFocus();
-          setQuery(selectedLabel);
           setOpen(true);
           event.currentTarget.select();
         }}
@@ -153,6 +166,7 @@ function ProductPicker({
             choose(filtered[highlight]);
           } else if (event.key === 'Escape') {
             setOpen(false);
+            setQuery(null);
           }
         }}
       />

@@ -24,6 +24,7 @@ import {
   uid,
   webFromProject,
 } from './lib/pdtd';
+import { countLinksTo, retargetGotoScreen } from './lib/navigation';
 
 interface EditorState {
   project: Project | null;
@@ -61,6 +62,7 @@ interface EditorState {
   selectButton: (index: number | null, zone?: ZoneId, kind?: ElementKind) => void;
   updateButton: (screenUid: string, index: number, patch: Partial<PdtdButton>, record?: boolean) => void;
   updateScreen: (screenUid: string, patch: { Id?: string; Index?: number }, record?: boolean) => void;
+  settleScreenIndex: (screenUid: string, from: number) => void;
   updateZone: (screenUid: string, zone: ZoneId, patch: { BackColor?: string; Height?: number }, record?: boolean) => void;
   addZoneElement: (zone: ZoneId, kind: ElementKind) => void;
   applyProjectChange: (
@@ -94,6 +96,18 @@ const NUDGE_WINDOW_MS = 600;
 
 let nudgeSession: { key: string; at: number } | null = null;
 
+// Proyecto al empezar una edición continua (arrastre, escribir en un campo). Se guarda en el
+// historial solo cuando llega el primer cambio real; seleccionar o enfocar sin cambiar nada
+// no gasta un paso ni borra el rehacer.
+let pendingSnapshot: Project | null = null;
+
+function commitPending(state: EditorState): Partial<Pick<EditorState, 'history' | 'future'>> {
+  if (!pendingSnapshot) return {};
+  const snapshot = pendingSnapshot;
+  pendingSnapshot = null;
+  return pushHistory(state, snapshot);
+}
+
 function screenOf(project: Project, screenUid: string): ProjectScreen {
   const screen = project.screens.find((item) => item.uid === screenUid);
   if (!screen) throw new Error('Pantalla no encontrada.');
@@ -117,6 +131,7 @@ function selectedList(project: Project, screen: ProjectScreen): any[] {
 // El historial guarda referencias: todos los cambios crean un proyecto nuevo antes de
 // modificar, así las imágenes en base64 se comparten entre pasos en vez de duplicarse.
 function pushHistory(state: EditorState, project: Project): Pick<EditorState, 'history' | 'future'> {
+  pendingSnapshot = null;
   return {
     history: [...state.history, project].slice(-HISTORY_LIMIT),
     future: [],
@@ -195,12 +210,12 @@ export const useEditor = create<EditorState>((set, get) => ({
     set((state) => {
       try {
         const project = importProjectText(text, fileName);
+        // El proyecto anterior queda en el historial: un archivo equivocado se deshace con Ctrl+Z.
         return {
           project,
           previewProject: null,
           pendingNewProfile: null,
-          history: [],
-          future: [],
+          ...(state.project ? pushHistory(state, state.project) : { history: [], future: [] }),
           view: 'editor',
           message: `Importado: ${project.screens.length} pantallas · plano ${profileForProject(project).label}.`,
         };
@@ -228,22 +243,20 @@ export const useEditor = create<EditorState>((set, get) => ({
       set({ message: 'No hay proyecto guardado.' });
       return;
     }
+    const current = get().project;
     set({
       project,
       previewProject: null,
-      history: [],
-      future: [],
+      ...(current ? pushHistory(get(), current) : { history: [], future: [] }),
       view: 'editor',
-      message: 'Proyecto recuperado.',
+      message: current ? 'Proyecto recuperado. Ctrl+Z vuelve al que tenías abierto.' : 'Proyecto recuperado.',
     });
   },
 
   setName: (name) =>
     set((state) => {
       if (!state.project) return state;
-      const project = clone(state.project);
-      project.name = name;
-      return { project };
+      return { project: { ...state.project, name } };
     }),
 
   importProducts: (rows) => {
@@ -300,10 +313,7 @@ export const useEditor = create<EditorState>((set, get) => ({
 
   beginTransaction: () => {
     nudgeSession = null;
-    set((state) => {
-      if (!state.project) return state;
-      return pushHistory(state, state.project);
-    });
+    pendingSnapshot = get().project;
   },
 
   nudgeButton: (screenUid, index, dx, dy) =>
@@ -337,7 +347,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       if (!copy) return state;
       const button = selectedList(project, copy.screen)[index];
       if (!button) return state;
-      const historyPatch = record ? pushHistory(state, project) : {};
+      const historyPatch = record ? pushHistory(state, project) : commitPending(state);
       if (project.selectedKind === 'text') {
         // Un texto de zona es plano: Text, Color, BackColor, TextAlign y Font viven en la raíz.
         if (patch.Text) {
@@ -353,10 +363,11 @@ export const useEditor = create<EditorState>((set, get) => ({
         if (patch.Icon) button.Icon = { ...button.Icon, ...patch.Icon };
         if (patch.Actions) button.Actions = patch.Actions;
       }
-      if (typeof patch.X === 'number') button.X = patch.X;
-      if (typeof patch.Y === 'number') button.Y = patch.Y;
-      if (typeof patch.Width === 'number') button.Width = patch.Width;
-      if (typeof patch.Height === 'number') button.Height = patch.Height;
+      // Un campo vacío o inválido llega como NaN: se ignora. El tamaño mínimo es 20 px (REGLAS 8.2).
+      if (Number.isFinite(patch.X)) button.X = patch.X;
+      if (Number.isFinite(patch.Y)) button.Y = patch.Y;
+      if (Number.isFinite(patch.Width)) button.Width = Math.max(20, patch.Width as number);
+      if (Number.isFinite(patch.Height)) button.Height = Math.max(20, patch.Height as number);
       return {
         ...historyPatch,
         project: { ...copy.project, selectedScreenUid: screenUid, selectedButtonIndex: index },
@@ -369,7 +380,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       const project = state.project;
       const copy = screenCopy(project, screenUid);
       if (!copy) return state;
-      const historyPatch = record ? pushHistory(state, project) : {};
+      const historyPatch = record ? pushHistory(state, project) : commitPending(state);
       const compact = copy.screen.compact;
       if (typeof patch.BackColor === 'string') compact[zone].BackColor = patch.BackColor;
       if (typeof patch.Height === 'number' && Number.isFinite(patch.Height) && zone !== 'Body') {
@@ -434,10 +445,44 @@ export const useEditor = create<EditorState>((set, get) => ({
       const project = state.project;
       const copy = screenCopy(project, screenUid);
       if (!copy) return state;
-      const historyPatch = record ? pushHistory(state, project) : {};
-      if (typeof patch.Index === 'number') copy.screen.compact.Index = patch.Index;
+      const historyPatch = record ? pushHistory(state, project) : commitPending(state);
+      if (Number.isFinite(patch.Index)) copy.screen.compact.Index = patch.Index as number;
       if (typeof patch.Id === 'string') copy.screen.compact.Id = patch.Id;
       return { ...historyPatch, project: copy.project };
+    }),
+
+  // Al terminar de escribir el índice: si choca con otra pantalla o no es válido se regresa al
+  // anterior; si cambió, los gotoScreen que apuntaban al anterior pasan al nuevo (REGLAS 4.1).
+  settleScreenIndex: (screenUid, from) =>
+    set((state) => {
+      if (!state.project) return state;
+      const screen = state.project.screens.find((item) => item.uid === screenUid);
+      if (!screen) return state;
+      const to = Number(screen.compact.Index);
+      if (to === from) return state;
+      const taken = state.project.screens.some((item) => item.uid !== screenUid && Number(item.compact.Index) === to);
+      if (!Number.isInteger(to) || to < 1 || taken) {
+        const copy = screenCopy(state.project, screenUid);
+        if (!copy) return state;
+        copy.screen.compact.Index = from;
+        return {
+          project: copy.project,
+          message: taken ? `El índice ${to} ya lo usa otra pantalla; se dejó en ${from}.` : `Índice no válido; se dejó en ${from}.`,
+        };
+      }
+      let changed = 0;
+      const screens = state.project.screens.map((item) => {
+        const copy = clone(item);
+        const count = retargetGotoScreen(copy.compact, from, to);
+        changed += count;
+        return count ? copy : item;
+      });
+      return {
+        project: { ...state.project, screens },
+        message: changed
+          ? `Índice ${from} → ${to}. ${changed} ${changed === 1 ? 'botón actualizado' : 'botones actualizados'} para seguir apuntando a esta pantalla.`
+          : `Índice ${from} → ${to}.`,
+      };
     }),
 
   applyProjectChange: (next, options = {}) =>
@@ -586,14 +631,25 @@ export const useEditor = create<EditorState>((set, get) => ({
       set({ message: 'Debe existir al menos una pantalla.' });
       return;
     }
+    const at = project.screens.findIndex((item) => item.uid === screenUid);
+    if (at < 0) return;
+    const removedIndex = Number(project.screens[at].compact.Index);
     const next = clone(project);
-    const at = next.screens.findIndex((item) => item.uid === screenUid);
     next.screens.splice(at, 1);
     next.selectedScreenUid = next.screens[Math.max(0, at - 1)]?.uid ?? null;
     next.selectedButtonIndex = null;
     next.selectedZone = 'Body';
     next.selectedKind = 'button';
-    set({ ...pushHistory(get(), project), project: next, message: 'Pantalla eliminada.' });
+    // Los botones que llevaban a esta pantalla se conservan (solo cambia lo que el usuario
+    // editó, REGLAS 2.5) pero se avisa: Validación los marca como error.
+    const orphans = countLinksTo(next, removedIndex);
+    set({
+      ...pushHistory(get(), project),
+      project: next,
+      message: orphans
+        ? `Pantalla eliminada. ${orphans} ${orphans === 1 ? 'botón apuntaba' : 'botones apuntaban'} a ella: revísalos en Validación o en el Mapa. Ctrl+Z la recupera.`
+        : 'Pantalla eliminada.',
+    });
   },
 
   moveScreen: (screenUid, direction) => {

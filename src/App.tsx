@@ -67,6 +67,13 @@ function App() {
       const index = currentProject.selectedButtonIndex;
       const command = event.ctrlKey || event.metaKey;
 
+      if (command && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        state.saveLocal();
+        return;
+      }
+      // Dentro de un campo, Ctrl+Z/Ctrl+Y deshacen el texto (comportamiento nativo).
+      if (editing) return;
       if (command && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) state.redo();
@@ -78,12 +85,9 @@ function App() {
         state.redo();
         return;
       }
-      if (command && event.key.toLowerCase() === 's') {
-        event.preventDefault();
-        state.saveLocal();
-        return;
-      }
-      if (editing) return;
+      // Los atajos que editan botones solo actúan donde el botón seleccionado está a la vista.
+      const shownView = profileForProject(currentProject).cajaOnly && state.view === 'portal' ? 'editor' : state.view;
+      if (shownView !== 'editor') return;
       if (command && event.key.toLowerCase() === 'c' && index !== null) {
         event.preventDefault();
         state.copyButton(screen.uid, index);

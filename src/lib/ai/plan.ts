@@ -64,8 +64,12 @@ const COLOR_NAMES: Record<string, string> = {
   turquesa: '#2d9cdb',
 };
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
+// Los números vienen del modelo sin tipar: un valor no numérico rechaza el plan en vez de
+// escribir NaN en la geometría (JSON lo guardaría como null y el .pdtd quedaría corrupto).
+function clamp(value: unknown, min: number, max: number): number {
+  const number = Number(value);
+  if (!Number.isFinite(number)) throw new AiPlanError(`Valor numérico no válido en el plan: ${String(value)}.`);
+  return Math.min(max, Math.max(min, number));
 }
 
 function round(value: number): number {
