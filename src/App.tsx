@@ -5,6 +5,7 @@ import { PropertiesPanel } from './components/PropertiesPanel';
 import { Toolbar } from './components/Toolbar';
 import { TemplatesModal, ProductsModal } from './components/Modals';
 import { ValidationPanel } from './components/ValidationPanel';
+import { NavMap } from './components/NavMap';
 import { AiAssistant } from './components/AiAssistant';
 import { useEditor } from './store';
 import { profileForProject } from './lib/profiles';
@@ -135,12 +136,18 @@ function App() {
       <div className="main-layout">
         <ScreenList />
         <main className="stage-area">
-          {view === 'validate' ? <ValidationPanel /> : <Canvas mode={view === 'caja' ? 'caja' : view === 'portal' ? 'portal' : 'editor'} />}
+          {view === 'validate' ? (
+            <ValidationPanel />
+          ) : view === 'map' ? (
+            <NavMap />
+          ) : (
+            <Canvas mode={view === 'caja' ? 'caja' : view === 'portal' ? 'portal' : 'editor'} />
+          )}
         </main>
-        {view !== 'validate' && !previewProject ? <PropertiesPanel /> : null}
+        {view !== 'validate' && view !== 'map' && !previewProject ? <PropertiesPanel /> : null}
       </div>
       <footer className="statusbar">
-        <span className="status-mode">{view === 'editor' ? 'Editor' : view === 'caja' ? `Caja ${profile.short}` : view === 'portal' ? 'Portal (diagnóstico)' : 'Validación'}</span>
+        <span className="status-mode">{view === 'editor' ? 'Editor' : view === 'caja' ? `Caja ${profile.short}` : view === 'portal' ? 'Portal (diagnóstico)' : view === 'map' ? 'Mapa de navegación' : 'Validación'}</span>
         <span>{screen ? `Pantalla ${String(screen.compact.Index).padStart(2, '0')} · ${screen.compact.Id}` : 'Sin pantalla'}</span>
         <span>{button ? `${displayProject?.selectedKind === 'text' ? 'Texto' : 'Botón'} ${(displayProject?.selectedButtonIndex ?? 0) + 1} · ${button.Text.Text || 'sin texto'}` : 'Sin selección'}</span>
         <span className="status-spacer" />

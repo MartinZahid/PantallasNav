@@ -62,6 +62,7 @@ Lo que la aplicación hace y debe respetar está en [REGLAS.md](REGLAS.md).
 - Buscar productos por nombre, c?digo o ID al agregar una acci?n.
 - Importar productos desde Excel.
 - Validaci?n de recortes, traslapes, acciones rotas, textos que no caben e im?genes.
+- Mapa de navegación: pantallas y botones que las conectan, con pantallas sin acceso, sin salida y enlaces rotos.
 - Deshacer/rehacer y guardado local por perfil.
 - Exportar Web y Caja.
 

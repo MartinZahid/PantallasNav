@@ -30,7 +30,9 @@ npm run build
 - `src/lib/pdtd.ts` — importar, normalizar, zonas, plantillas, encabezado, exportar Web/Caja y validación.
 - `src/lib/convert.ts` — conversión entre planos.
 - `src/lib/textStyle.ts` — colores, fuentes y ajuste de imagen para dibujar.
-- `src/store.ts` — estado (Zustand), selección por zona e historial.
+- `src/lib/navigation.ts` — enlaces entre pantallas (`gotoScreen`/`popUp`) y grafo del mapa.
+- `src/store.ts` — estado (Zustand), selección por zona e historial (el paso se guarda en el primer cambio real tras `beginTransaction`).
+- `src/components/NavMap.tsx` — vista Mapa de navegación.
 - `src/components/Canvas.tsx` — lienzo (editor, Caja, portal).
 - `src/components/PropertiesPanel.tsx`, `Toolbar.tsx`, `Modals.tsx` — paneles y diálogos.
 

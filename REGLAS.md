@@ -45,7 +45,8 @@ Qué hace la aplicación y qué debe respetar siempre. Si un cambio contradice u
 
 ## 4. Pantallas y zonas
 
-4.1 Cada pantalla tiene un `Index` y un `Id` únicos. `gotoScreen` apunta al `Index`.
+4.1 Cada pantalla tiene un `Index` y un `Id` únicos. `gotoScreen` apunta al `Index`. Al cambiar el `Index` de una pantalla, los `gotoScreen` que apuntaban al anterior pasan al nuevo; un `Index` que ya usa otra pantalla se rechaza.
+4.7 Borrar una pantalla no cambia los botones que llevaban a ella: se avisa cuántos son y Validación y el Mapa los marcan.
 4.2 Una pantalla tiene tres zonas apiladas: Encabezado, Cuerpo y Pie. Las coordenadas de cada elemento son relativas a su zona.
 4.3 El alto total de la pantalla no cambia: lo que gana el encabezado o el pie lo cede el cuerpo.
 4.4 El encabezado es opcional por pantalla. Su alto lo elige el usuario (30 a 200 px) y se puede aplicar a todas las pantallas.
@@ -75,7 +76,8 @@ Qué hace la aplicación y qué debe respetar siempre. Si un cambio contradice u
 
 ## 8. Edición
 
-8.1 Todo cambio se puede deshacer y rehacer (hasta 60 pasos).
+8.1 Todo cambio se puede deshacer y rehacer (hasta 60 pasos), incluido importar un archivo o recuperar el guardado local. Seleccionar o enfocar sin cambiar nada no gasta pasos.
+8.4 Dentro de un campo de texto, Ctrl+Z deshace el texto. Los atajos que editan botones (Supr, flechas, Ctrl+C/V/D) solo actúan en la vista Editor.
 8.2 Mover y redimensionar respetan el imán y el paso de 10 px cuando están activos. El tamaño mínimo de un elemento es 20 px.
 8.3 Lo que descarta trabajo (proyecto nuevo, convertir, quitar encabezado) pide confirmación o se puede deshacer.
 
@@ -84,6 +86,7 @@ Qué hace la aplicación y qué debe respetar siempre. Si un cambio contradice u
 9.1 **Errores:** `Index` o `Id` duplicado, `gotoScreen` a una pantalla que no existe, elemento fuera del área visible.
 9.2 **Avisos:** texto que podría no caber, traslapes, botón sin texto ni imagen, acción sin valor o desconocida, recorte de pocos píxeles, y botón de cuerpo que solo sobresale por abajo en un plano con encabezado.
 9.3 La validación informa; no bloquea la exportación.
+9.4 **Mapa de navegación:** muestra cada pantalla y los botones `gotoScreen` (línea continua) y `popUp` (punteada) que llevan a otras. La pantalla inicial es la de menor `Index`. Marca las pantallas sin acceso desde la inicial, las que no tienen salida (ni navegación ni `rewind`, `reset` o `finish`) y los destinos que no existen. Solo informa: no cambia el proyecto.
 
 ## 10. Guardado
 

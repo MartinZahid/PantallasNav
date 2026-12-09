@@ -13,6 +13,7 @@ const TABS: { id: ViewMode; label: string }[] = [
   { id: 'editor', label: 'Editor' },
   { id: 'caja', label: 'Caja' },
   { id: 'portal', label: 'Portal' },
+  { id: 'map', label: 'Mapa' },
   { id: 'validate', label: 'Validación' },
 ];
 

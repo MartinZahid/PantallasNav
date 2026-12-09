@@ -136,7 +136,7 @@ export interface HeaderSettings {
   height: number;
 }
 
-export type ViewMode = 'editor' | 'caja' | 'portal' | 'validate';
+export type ViewMode = 'editor' | 'caja' | 'portal' | 'validate' | 'map';
 
 export interface ValidationIssue {
   screenUid: string;

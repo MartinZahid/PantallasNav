@@ -2905,3 +2905,289 @@ textarea:focus-visible {
 .canvas-button.selected .image-badge {
   opacity: 1;
 }
+
+/* ---------- Mapa de navegación ---------- */
+
+.nav-map {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nav-map-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.nav-map-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nav-map-stats strong {
+  color: var(--text);
+  font-size: 14px;
+  margin-right: 3px;
+}
+
+.nav-map-stats .warn strong {
+  color: var(--yellow);
+}
+
+.nav-map-stats .error strong {
+  color: var(--red);
+}
+
+.nav-map-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.nav-map-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #fffaf0;
+  font-size: 11px;
+}
+
+.nav-map-issue-label {
+  margin-right: 8px;
+  color: var(--text);
+}
+
+.nav-map-chip {
+  margin: 2px 4px 2px 0;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  border: 1px solid currentColor;
+}
+
+.nav-map-chip.warn {
+  color: var(--yellow);
+}
+
+.nav-map-chip.error {
+  color: var(--red);
+}
+
+.nav-map-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background-color: var(--bg);
+  background-image: radial-gradient(#d5dadf 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.nav-map-frame:active {
+  cursor: grabbing;
+}
+
+.nav-map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.nav-map-column-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--yellow);
+}
+
+.nav-map-column-label.error {
+  fill: var(--red);
+}
+
+.nav-map-node {
+  cursor: pointer;
+  transition: opacity 120ms;
+}
+
+.nav-map-node:focus {
+  outline: none;
+}
+
+.nav-map-card {
+  fill: var(--panel);
+  stroke: var(--line);
+  stroke-width: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.08));
+}
+
+.nav-map-node:hover .nav-map-card,
+.nav-map-node:focus-visible .nav-map-card {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.nav-map-node.selected .nav-map-card {
+  stroke: var(--point-orange);
+  stroke-width: 2.5;
+}
+
+.nav-map-node.orphan .nav-map-card {
+  stroke: var(--yellow);
+  stroke-dasharray: 5 4;
+}
+
+.nav-map-thumb-border {
+  fill: none;
+  stroke: var(--line);
+}
+
+.nav-map-node-title {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.nav-map-node-meta {
+  font-size: 10px;
+  fill: var(--muted);
+}
+
+.nav-map-flag.start {
+  fill: var(--green);
+}
+
+.nav-map-flag.dead {
+  fill: var(--yellow);
+}
+
+.nav-map-flag-text {
+  font-size: 10px;
+  font-weight: 600;
+  fill: #fff;
+}
+
+.nav-map-dim,
+.nav-map-node.dim,
+.nav-map-edge.dim {
+  opacity: 0.18;
+}
+
+.nav-map-edge {
+  cursor: pointer;
+  color: #78909c;
+  transition: opacity 120ms;
+}
+
+.nav-map-edge.hot {
+  color: var(--accent);
+}
+
+.nav-map-edge.broken {
+  color: var(--red);
+}
+
+.nav-map-edge-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.nav-map-edge.popup .nav-map-edge-line {
+  stroke-dasharray: 6 4;
+}
+
+.nav-map-edge.hot .nav-map-edge-line {
+  stroke-width: 2.4;
+}
+
+.nav-map-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+}
+
+.nav-map-edge-badge {
+  fill: var(--panel);
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.nav-map-edge-count {
+  font-size: 10px;
+  font-weight: 600;
+  fill: currentColor;
+}
+
+.nav-map-missing rect {
+  fill: #fdecea;
+  stroke: var(--red);
+  stroke-dasharray: 5 4;
+}
+
+.nav-map-missing text {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--red);
+}
+
+.nav-map-missing text.small {
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.nav-map-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 11px;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.nav-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-map-legend .muted {
+  color: var(--muted);
+}
+
+.nav-map-legend line {
+  stroke-width: 2;
+}
+
+.legend-goto {
+  stroke: #78909c;
+}
+
+.legend-popup {
+  stroke: #78909c;
+  stroke-dasharray: 6 4;
+}
+
+.legend-broken {
+  stroke: var(--red);
+}

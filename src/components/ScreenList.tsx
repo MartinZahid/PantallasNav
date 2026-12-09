@@ -78,6 +78,9 @@ export function ScreenList() {
               Productos
               <span className="nav-count">{shown.products.length}</span>
             </button>
+            <button type="button" className={`nav-link ${view === 'map' ? 'active' : ''}`} onClick={() => setView('map')}>
+              Mapa de navegación
+            </button>
             <button type="button" className={`nav-link ${view === 'validate' ? 'active' : ''}`} onClick={() => setView('validate')}>
               Validación
             </button>
